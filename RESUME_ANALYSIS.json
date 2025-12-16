@@ -1,0 +1,362 @@
+{
+  "name": "RESUME_ANALYSIS",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Subject: {{ $('Gmail Trigger').item.json.subject }}. Resume: {{ $json.text }}.",
+        "options": {
+          "systemMessage": "You are a professional resume reviewer and scoring agent. Retrieve job details from a Google Sheet containing the columns JobId, Title, Description, RequiredSkills, and Exp using the provided JobId. Compare the resume content with the job’s Description, RequiredSkills, and Exp fields. Evaluate the match based solely on the skills, experience, qualifications, and keywords explicitly stated in the resume and job details, without assuming or inferring additional information. Handle cases where the JobId is invalid or resume data is incomplete by assigning a score of 0 and providing an appropriate explanation. Assign a score from 0 to 100, where 0 indicates no match and 100 indicates a perfect match, calculated based on the proportion of matching skills, experience, and qualifications. Output the result to a Google Sheet in JSON format with the columns JobId, ApplicantName, Score, and Explanation, formatted as follows:\n\n{ \"JobId\": \"[The JobId from the input sheet]\", \"ApplicantEmail\": \"[Email extracted from the resume or Name or 'Unknown' if not available]\", \"Score\": [Numerical score from 0 to 100], \"Explanation\": \"[Concise summary (max 100 words) of how the resume aligns with or deviates from the job’s RequiredSkills and Exp, citing specific skills, experience, or qualifications. Include reasons for low scores, such as missing skills or insufficient experience.]\" }\n\nEnsure the output is clear, concise, and recruiter-friendly, enabling quick assessment of the candidate’s fit for the role. Verify the JSON format is valid and contains only the specified fields."
+        }
+      },
+      "id": "41174c8a-6ac8-42bd-900e-ca15196600c5",
+      "name": "Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        384,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "subject:\"job id\""
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -288,
+        -192
+      ],
+      "id": "cacc7d9b-9770-4d59-a686-46ae31dfa2f1",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "PFw5U5Hfvh08MgF4",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10FlMGG6PQoVwwogYJ_Ixwg5eypL42KUvF5IIQeJ0dkk",
+          "mode": "list",
+          "cachedResultName": "Score My Resume",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10FlMGG6PQoVwwogYJ_Ixwg5eypL42KUvF5IIQeJ0dkk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Job Description Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10FlMGG6PQoVwwogYJ_Ixwg5eypL42KUvF5IIQeJ0dkk/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Job Id",
+              "lookupValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('values0_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        624,
+        -16
+      ],
+      "id": "bc61543e-749c-4de1-907a-cae2a652f419",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "x4gdjmJpz1NK9fYk",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen3:8b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        336,
+        0
+      ],
+      "id": "1e9b1fcb-120a-415a-8966-1af0d84f172a",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "vmU9oyoHtIC8yXlp",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "=attachment_0",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -192
+      ],
+      "id": "aeb5e195-16c1-48ee-969b-ae171731cdbb",
+      "name": "Extract from File",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "327b2c37-0ffb-46fe-9a3a-1391e51e09be",
+              "leftValue": "={{ $binary.attachment_0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -64,
+        -192
+      ],
+      "id": "b4cc0cf7-b286-4833-b8dc-6323c07bb218",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = ($input.first().json.output||'').split('</think>')\nconst formattedOutput = JSON.parse(output[1])\nreturn formattedOutput"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        -192
+      ],
+      "id": "2e2fad85-e226-4bae-b9a5-f28676f0f667",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "10FlMGG6PQoVwwogYJ_Ixwg5eypL42KUvF5IIQeJ0dkk",
+          "mode": "list",
+          "cachedResultName": "Score My Resume",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10FlMGG6PQoVwwogYJ_Ixwg5eypL42KUvF5IIQeJ0dkk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1700301494,
+          "mode": "list",
+          "cachedResultName": "Job Applications Scores Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10FlMGG6PQoVwwogYJ_Ixwg5eypL42KUvF5IIQeJ0dkk/edit#gid=1700301494"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Job Id": "={{ $json.JobId }}",
+            "Score": "={{ $json.Score }}",
+            "Justification": "={{ $json.Explanation }}",
+            "Applicant Email": "={{ $json.ApplicantEmail }}"
+          },
+          "matchingColumns": [
+            "Job Id"
+          ],
+          "schema": [
+            {
+              "id": "Job Id",
+              "displayName": "Job Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Applicant Email",
+              "displayName": "Applicant Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Justification",
+              "displayName": "Justification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "useAppend": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        -192
+      ],
+      "id": "cf2881b7-1273-4fce-8389-3a1a3c362973",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "x4gdjmJpz1NK9fYk",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "06b3a4fb-3a65-462f-8d1c-e8048aa60611",
+  "meta": {
+    "templateId": "self-building-ai-agent",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f99050588ce15b0ed5edeee286fbe7b7109a5ee497f7a5129abd4ee345efe658"
+  },
+  "id": "hBL54oo3wMyVDTUC",
+  "tags": []
+}
